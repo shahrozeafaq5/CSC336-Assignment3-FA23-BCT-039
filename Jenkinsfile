@@ -43,7 +43,7 @@ pipeline {
                         docker compose build web
                         docker compose up -d --wait --wait-timeout 120 db web
                         docker compose ps
-                        curl --fail --show-error http://127.0.0.1:8081/health
+                        docker run --rm --network host campus-task-tracker:latest python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8081/health').read().decode())"
                     '''
                 }
             }

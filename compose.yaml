@@ -40,6 +40,6 @@ services:
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     shm_size: 512m
     volumes:
-      - ./reports:/reports
+      - "${REPORTS_HOST_PATH:-./reports}:/reports"
 volumes:
   task-data:

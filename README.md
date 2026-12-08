@@ -27,3 +27,5 @@ Stop services without deleting database data: `docker compose down` (with enviro
 
 ## Local evidence
 `evidence/` contains genuine Chromium screenshots and logs from `tests/local_browser_check.py` using Playwright, FastAPI TestClient and SQLite. It uses an in-process fetch bridge because browser network navigation was restricted. Reproduce in an environment with Chromium at `/usr/bin/chromium`, Python, FastAPI, httpx and Playwright installed (`pip install fastapi httpx playwright`). This local harness is NOT the required containerized Selenium or PostgreSQL run. `python -m compileall -q app tests` and YAML parsing passed locally; Docker/Jenkins/SMTP/GitHub webhook were not executed. The pipeline generates an explicit error XML if Selenium never creates its own report; it is not a passing test report.
+## Webhook verification
+GitHub webhook reachability was verified with a redelivered ping (HTTP 200). A documentation-only commit is being used to verify the push trigger; see the matching GitHub delivery and Jenkins build history for the run outcome.

@@ -64,3 +64,5 @@ def test_delete_task(browser):
     WebDriverWait(browser, 10).until(EC.presence_of_element_located(
         (By.CSS_SELECTOR, '#tasks[data-loaded="true"]')))
     assert WebDriverWait(browser, 10).until(EC.invisibility_of_element_located(row))
+def test_intentional_failure():
+    assert False, "Testing failure notification"

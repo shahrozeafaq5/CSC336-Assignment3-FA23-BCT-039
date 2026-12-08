@@ -8,26 +8,39 @@ pipeline {
     triggers { githubPush() }
     environment { COMPOSE_PROJECT_NAME = 'csc336-tasks' }
     parameters {
-        string(name: 'shahrozeafaq5@gmail.com', defaultValue: '',
-               description: 'Set your real recipient as the job default')
+        string(
+            name: 'NOTIFY_EMAIL',
+            defaultValue: 'shahrozeafaq5@gmail.com',
+            description: 'Email notification recipient'
+        )
     }
     stages {
         stage('Code Linting') {
             steps {
                 deleteDir()
                 checkout scm
-                sh 'mkdir -p reports'
-                docker.image('python:3.12-slim-bookworm').inside {
-                    sh '''
-                        python -m venv /tmp/lint-env
-                        /tmp/lint-env/bin/pip install ruff==0.11.11
-                        rc=0
-                        /tmp/lint-env/bin/ruff check app tests \\
-                          --select E,F --ignore E501 > reports/lint.txt 2>&1 || rc=$?
-                        cat reports/lint.txt
-                        exit "$rc"
-                    '''
-                }
+
+                sh '''
+                    mkdir -p reports
+
+                    JENKINS_HOST_HOME=$(docker inspect jenkins --format '{{range .Mounts}}{{if eq .Destination "/var/jenkins_home"}}{{.Source}}{{end}}{{end}}')
+
+                    test -n "$JENKINS_HOST_HOME"
+
+                    HOST_WORKSPACE="$JENKINS_HOST_HOME/${WORKSPACE#/var/jenkins_home/}"
+
+                    rc=0
+
+                    docker run --rm \
+                        -v "$HOST_WORKSPACE:/src:ro" \
+                        -w /src \
+                        python:3.12-slim-bookworm \
+                        sh -c 'pip install ruff==0.11.11 && ruff check app tests --no-cache --select E,F --ignore E501' \
+                        > reports/lint.txt 2>&1 || rc=$?
+
+                    cat reports/lint.txt
+                    exit "$rc"
+                '''
             }
         }
         stage('Code Build') {
@@ -35,19 +48,30 @@ pipeline {
                 sh 'docker build --target build -t campus-task-build:latest .'
             }
         }
-        stage('Containerized Deployment') {
-            steps {
-                withCredentials([string(credentialsId: 'task-db-password',
-                                         variable: 'DB_PASSWORD')]) {
-                    sh '''
-                        docker compose build web
-                        docker compose up -d --wait --wait-timeout 120 db web
-                        docker compose ps
-                        docker run --rm --network host campus-task-tracker:latest python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8081/health').read().decode())"
-                    '''
-                }
-            }
+stage('Containerized Selenium Testing') {
+    steps {
+        withCredentials([string(
+            credentialsId: 'task-db-password',
+            variable: 'DB_PASSWORD'
+        )]) {
+            sh '''
+                export HOST_UID=$(id -u)
+                export HOST_GID=$(id -g)
+
+                JENKINS_HOST_HOME=$(docker inspect jenkins --format '{{range .Mounts}}{{if eq .Destination "/var/jenkins_home"}}{{.Source}}{{end}}{{end}}')
+
+                test -n "$JENKINS_HOST_HOME"
+
+                export REPORTS_HOST_PATH="$JENKINS_HOST_HOME/${WORKSPACE#/var/jenkins_home/}/reports"
+
+                mkdir -p reports
+
+                docker compose build selenium
+                docker compose run --rm --no-deps selenium
+            '''
         }
+    }
+}
         stage('Containerized Selenium Testing') {
             steps {
                 withCredentials([string(credentialsId: 'task-db-password',

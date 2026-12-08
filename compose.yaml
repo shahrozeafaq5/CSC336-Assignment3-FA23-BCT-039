@@ -36,10 +36,9 @@ services:
     environment:
       BASE_URL: http://web:8000
       HOME: /tmp
-      REPORT_DIR: /reports
+      REPORT_DIR: /tmp/reports
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     shm_size: 512m
-    volumes:
-      - "${REPORTS_HOST_PATH:-./reports}:/reports"
+    command: ["pytest", "-q", "-p", "no:cacheprovider", "--junitxml=/tmp/reports/report.xml"]
 volumes:
   task-data:

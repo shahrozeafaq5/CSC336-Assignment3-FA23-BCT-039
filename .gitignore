@@ -1,0 +1,7 @@
+.env
+reports/
+evidence/
+*.sqlite3
+__pycache__/
+.pytest_cache/
+.venv/

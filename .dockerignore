@@ -1,0 +1,7 @@
+.git
+.env
+reports
+evidence
+__pycache__
+*.sqlite3
+.venv

@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tasks
+      POSTGRES_USER: tasks
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - task-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasks -d tasks"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  web:
+    image: campus-task-tracker:latest
+    build: .
+    ports:
+      - "8081:8000"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  selenium:
+    profiles: [test]
+    image: campus-task-tests:latest
+    build:
+      context: ./tests
+    environment:
+      BASE_URL: http://web:8000
+      HOME: /tmp
+      REPORT_DIR: /reports
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    shm_size: 512m
+    volumes:
+      - ./reports:/reports
+volumes:
+  task-data:
